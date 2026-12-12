@@ -7,7 +7,7 @@
  *   node scripts/import-offline-voice-pack.mjs ./voice-pack.json --force
  *
  * Requires ffmpeg. Existing clips are preserved; new clips are merged into
- * public/audio/narration and the manifest is updated. Use --force to replace
+ * public/assets/audio/narration and the manifest is updated. Use --force to replace
  * audio for keys that already exist.
  */
 import fs from 'node:fs';
@@ -29,7 +29,7 @@ if (pack?.format !== 'shp-voice-pack-v1' || !Array.isArray(pack.clips)) {
   throw new Error('Invalid voice pack. Expected format shp-voice-pack-v1.');
 }
 
-const outputDir = path.resolve('public/audio/narration');
+const outputDir = path.resolve('public/assets/audio/narration');
 const manifestPath = path.join(outputDir, 'manifest.json');
 fs.mkdirSync(outputDir, { recursive: true });
 
