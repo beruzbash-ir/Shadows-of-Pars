@@ -41,15 +41,12 @@ jobs:
 
       - name: Configure Capacitor
         run: |
-          cat > capacitor.config.ts <<'EOF'
-          import type { CapacitorConfig } from '@capacitor/cli';
-          const config: CapacitorConfig = {
-            appId: 'ir.beruzbash.shadows',
-            appName: 'Shadows of Pars',
-            webDir: 'dist',
-            bundledWebRuntime: false
-          };
-          export default config;
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "ir.beruzbash.shadows",
+            "appName": "Shadows of Pars",
+            "webDir": "dist"
+          }
           EOF
           npx cap add android
 
