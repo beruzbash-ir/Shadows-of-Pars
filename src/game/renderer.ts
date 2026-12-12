@@ -514,8 +514,8 @@ export class GameRenderer {
     let rs =
       Q.res === 'auto'
         ? Math.min(this.isCoarseViewport ? 1.2 : 2, Math.max(1, (cw * dpr) / this.viewW))
-        : Math.max(0.75, Math.min(this.isCoarseViewport ? 1.35 : 2, +Q.res));
-    const maxPixels = this.isCoarseViewport ? 680_000 : 2_600_000;
+        : Math.max(0.6, Math.min(this.isCoarseViewport ? 0.65 : 2, +Q.res));
+    const maxPixels = this.isCoarseViewport ? 420_000 : 2_600_000;
     const rawPixels = this.viewW * rs * (this.viewH * rs);
     if (rawPixels > maxPixels) {
       rs = Math.max(0.75, rs * Math.sqrt(maxPixels / rawPixels));
