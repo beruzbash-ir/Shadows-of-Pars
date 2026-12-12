@@ -9641,7 +9641,7 @@ export class ShadowsGameEngine {
     this.lastTime = Number.isFinite(t) ? t : performance.now();
     let stepped = false;
     let substeps = 0;
-    while (this.acc >= 16.67 && substeps < 4) {
+    while (this.acc >= 16.67 && substeps < 8) {
       if (!this.paused) {
         try {
           this.step();
@@ -9654,8 +9654,8 @@ export class ShadowsGameEngine {
       this.acc -= 16.67;
       substeps++;
     }
-    if (this.acc > 33.34) {
-      this.acc = 33.34;
+    if (this.acc > 100.02) {
+      this.acc = 100.02;
     }
 
     if (stepped && (this.tick % 10 === 0 || (this.comboCount >= 2 && this.tick % 3 === 0))) {
