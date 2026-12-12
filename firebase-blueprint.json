@@ -1,0 +1,708 @@
+{
+  "entities": {
+    "ArenaScoreEntry": {
+      "title": "ArenaScoreEntry",
+      "description": "Public Survival Arena personal-best leaderboard entry containing zero PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the warrior.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public warrior name displayed on the global leaderboard.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional public avatar URL (empty string when omitted).",
+          "maxLength": 512
+        },
+        "score": {
+          "type": "integer",
+          "description": "Highest Survival Arena score achieved by this warrior."
+        },
+        "wave": {
+          "type": "integer",
+          "description": "Highest Survival Arena wave reached."
+        },
+        "kills": {
+          "type": "integer",
+          "description": "Total shadows defeated in the recorded run."
+        },
+        "maxCombo": {
+          "type": "integer",
+          "description": "Maximum combo chain achieved during the recorded run."
+        },
+        "biomeIndex": {
+          "type": "integer",
+          "description": "Index (0..6) of the Khan environment reached when the run ended."
+        },
+        "biomeName": {
+          "type": "string",
+          "description": "Persian title of the Khan environment reached.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "heroLevel": {
+          "type": "integer",
+          "description": "Warrior experience level during the recorded run."
+        },
+        "weaponName": {
+          "type": "string",
+          "description": "Active forged weapon name during the recorded run.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the warrior first entered the global leaderboard."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest personal-best record update."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "photoUrl",
+        "score",
+        "wave",
+        "kills",
+        "maxCombo",
+        "biomeIndex",
+        "biomeName",
+        "heroLevel",
+        "weaponName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TimeAttackScoreEntry": {
+      "title": "TimeAttackScoreEntry",
+      "description": "Public Time Attack speedrun personal-best record per completed stage containing zero PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the speedrunner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public warrior name displayed on the Time Attack leaderboard.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional public avatar URL (empty string when omitted).",
+          "maxLength": 512
+        },
+        "levelIndex": {
+          "type": "integer",
+          "description": "Completed Khan stage index (0..6)."
+        },
+        "levelName": {
+          "type": "string",
+          "description": "Persian title of the completed stage.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "timeMs": {
+          "type": "integer",
+          "description": "Fastest completion time in milliseconds (1000..3600000; lower is better)."
+        },
+        "deaths": {
+          "type": "integer",
+          "description": "Respawn penalties incurred during the recorded run."
+        },
+        "kills": {
+          "type": "integer",
+          "description": "Enemies defeated during the recorded run."
+        },
+        "heroLevel": {
+          "type": "integer",
+          "description": "Warrior experience level during the recorded run."
+        },
+        "weaponName": {
+          "type": "string",
+          "description": "Active forged weapon name during the recorded run.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when this stage record was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest personal-best time update."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "photoUrl",
+        "levelIndex",
+        "levelName",
+        "timeMs",
+        "deaths",
+        "kills",
+        "heroLevel",
+        "weaponName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered player profile and moderation state (zero PII; email isolated in private subcollection).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player display name.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional public avatar URL.",
+          "maxLength": 512
+        },
+        "role": {
+          "type": "string",
+          "description": "Access role of the user.",
+          "enum": ["player", "admin"]
+        },
+        "status": {
+          "type": "string",
+          "description": "Moderation status of the player account.",
+          "enum": ["active", "banned"]
+        },
+        "banReason": {
+          "type": "string",
+          "description": "Optional admin reason when account is banned.",
+          "maxLength": 200
+        },
+        "notes": {
+          "type": "string",
+          "description": "Admin moderation note for this user.",
+          "maxLength": 300
+        },
+        "heroLevel": {
+          "type": "integer",
+          "description": "Highest synced warrior level (1..20)."
+        },
+        "maxKhan": {
+          "type": "integer",
+          "description": "Highest unlocked Khan index (0..6)."
+        },
+        "shards": {
+          "type": "integer",
+          "description": "Synced ancient shards count (0..1000000)."
+        },
+        "totalScore": {
+          "type": "integer",
+          "description": "Highest synced campaign/arena score (0..10000000)."
+        },
+        "lastSeenAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest login or sync."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user profile was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest profile update."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "photoUrl",
+        "role",
+        "status",
+        "banReason",
+        "notes",
+        "heroLevel",
+        "maxKhan",
+        "shards",
+        "totalScore",
+        "lastSeenAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "PII-isolated private contact record readable only by account owner and verified admins.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching parent user document.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "description": "Verified account email address.",
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last private contact sync."
+        }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted admin role registry managed exclusively by the bootstrapped super admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the delegated admin.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "description": "Verified admin email address.",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Admin display label.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether admin privileges are currently enabled."
+        },
+        "grantedBy": {
+          "type": "string",
+          "description": "UID of super admin who granted access.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "active",
+        "grantedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdCreativeRecord": {
+      "title": "AdCreativeRecord",
+      "description": "Dynamic interstitial sponsor ad managed via the Admin Backend Console.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Slug identifier of the ad creative.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Display brand name of the ad.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "tagline": {
+          "type": "string",
+          "description": "Short promotional tagline.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "url": {
+          "type": "string",
+          "description": "Destination HTTPS/HTTP URL opened when clicking CTA.",
+          "minLength": 8,
+          "maxLength": 512,
+          "pattern": "^https?://.+"
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Preset image token (preset:*) or HTTPS image URL.",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "accentColor": {
+          "type": "string",
+          "description": "Hex accent color code.",
+          "minLength": 4,
+          "maxLength": 20,
+          "pattern": "^#[0-9a-fA-F]{3,8}$"
+        },
+        "ctaLabel": {
+          "type": "string",
+          "description": "Action button text.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "durationSec": {
+          "type": "integer",
+          "description": "Required countdown duration in seconds (5..60)."
+        },
+        "priority": {
+          "type": "integer",
+          "description": "Sort priority (1..100, lower appears first)."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the ad is enabled in live rotation."
+        },
+        "scene1Title": {
+          "type": "string",
+          "description": "Storyboard chapter 1 headline.",
+          "minLength": 1,
+          "maxLength": 90
+        },
+        "scene1Subtitle": {
+          "type": "string",
+          "description": "Storyboard chapter 1 subtitle.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "scene2Title": {
+          "type": "string",
+          "description": "Storyboard chapter 2 headline.",
+          "minLength": 1,
+          "maxLength": 90
+        },
+        "scene2Subtitle": {
+          "type": "string",
+          "description": "Storyboard chapter 2 subtitle.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "scene3Title": {
+          "type": "string",
+          "description": "Storyboard chapter 3 headline.",
+          "minLength": 1,
+          "maxLength": 90
+        },
+        "scene3Subtitle": {
+          "type": "string",
+          "description": "Storyboard chapter 3 subtitle.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "tagline",
+        "url",
+        "imageUrl",
+        "accentColor",
+        "ctaLabel",
+        "durationSec",
+        "priority",
+        "active",
+        "scene1Title",
+        "scene1Subtitle",
+        "scene2Title",
+        "scene2Subtitle",
+        "scene3Title",
+        "scene3Subtitle",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AnnouncementRecord": {
+      "title": "AnnouncementRecord",
+      "description": "In-game announcement banner managed by admins.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Announcement document identifier.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Announcement headline.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "message": {
+          "type": "string",
+          "description": "Announcement body text.",
+          "minLength": 1,
+          "maxLength": 320
+        },
+        "kind": {
+          "type": "string",
+          "description": "Visual severity or event category.",
+          "enum": ["info", "event", "warning"]
+        },
+        "linkUrl": {
+          "type": "string",
+          "description": "Optional external HTTPS URL.",
+          "maxLength": 512
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether announcement is visible to players."
+        },
+        "priority": {
+          "type": "integer",
+          "description": "Sort priority (1..100)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "message",
+        "kind",
+        "linkUrl",
+        "active",
+        "priority",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RuntimeConfig": {
+      "title": "RuntimeConfig",
+      "description": "Global runtime database configuration controlling ads, multipliers, and maintenance state.",
+      "type": "object",
+      "properties": {
+        "adsEnabled": {
+          "type": "boolean",
+          "description": "Global toggle for interstitial sponsor ads."
+        },
+        "defaultAdDurationSec": {
+          "type": "integer",
+          "description": "Fallback countdown duration in seconds (5..60)."
+        },
+        "xpMultiplier": {
+          "type": "integer",
+          "description": "Global XP multiplier event setting (1..5)."
+        },
+        "maintenanceMode": {
+          "type": "boolean",
+          "description": "Whether maintenance banner is active."
+        },
+        "maintenanceMessage": {
+          "type": "string",
+          "description": "Optional notice displayed during maintenance.",
+          "maxLength": 240
+        },
+        "featuredBannerText": {
+          "type": "string",
+          "description": "Optional top featured message shown on start screen.",
+          "maxLength": 160
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "UID of admin who last saved global configuration.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "adsEnabled",
+        "defaultAdDurationSec",
+        "xpMultiplier",
+        "maintenanceMode",
+        "maintenanceMessage",
+        "featuredBannerText",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "AuditLogEntry": {
+      "title": "AuditLogEntry",
+      "description": "Immutable admin action audit trail entry.",
+      "type": "object",
+      "properties": {
+        "actorUid": {
+          "type": "string",
+          "description": "Admin UID who performed the action.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorDisplayName": {
+          "type": "string",
+          "description": "Display label of acting admin.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "action": {
+          "type": "string",
+          "description": "Action identifier (e.g., BAN_USER, UPSERT_AD, DELETE_SCORE).",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "targetCollection": {
+          "type": "string",
+          "description": "Affected Firestore collection name.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "targetId": {
+          "type": "string",
+          "description": "Affected document ID.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "summary": {
+          "type": "string",
+          "description": "Human-readable Persian summary of the action.",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the admin action."
+        }
+      },
+      "required": [
+        "actorUid",
+        "actorDisplayName",
+        "action",
+        "targetCollection",
+        "targetId",
+        "summary",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/arena_scores/{userId}": {
+      "schema": {
+        "$ref": "#/entities/ArenaScoreEntry"
+      },
+      "description": "Global Survival Arena leaderboard keyed by authenticated user ID (public non-PII read, owner-verified monotonic write, admin moderation)."
+    },
+    "/time_attack_scores/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/TimeAttackScoreEntry"
+      },
+      "description": "Global Time Attack speedrun leaderboard keyed by {levelIndex}_{userId} (public non-PII read, owner-verified write, admin moderation)."
+    },
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Registered player game profiles and moderation status (zero PII; owner/admin readable)."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": {
+        "$ref": "#/entities/UserPrivateInfo"
+      },
+      "description": "PII-isolated private contact details keyed by info (owner/admin readable only)."
+    },
+    "/admins/{userId}": {
+      "schema": {
+        "$ref": "#/entities/AdminRecord"
+      },
+      "description": "Delegated admin registry managed solely by the bootstrapped super admin."
+    },
+    "/ads/{adId}": {
+      "schema": {
+        "$ref": "#/entities/AdCreativeRecord"
+      },
+      "description": "Sponsor interstitial ads shown in-game (active ads publicly readable, admin CRUD)."
+    },
+    "/announcements/{announcementId}": {
+      "schema": {
+        "$ref": "#/entities/AnnouncementRecord"
+      },
+      "description": "In-game announcement banners (active announcements publicly readable, admin CRUD)."
+    },
+    "/app_config/{configId}": {
+      "schema": {
+        "$ref": "#/entities/RuntimeConfig"
+      },
+      "description": "Global game configuration singleton at /app_config/runtime (publicly readable, admin writable)."
+    },
+    "/audit_logs/{logId}": {
+      "schema": {
+        "$ref": "#/entities/AuditLogEntry"
+      },
+      "description": "Immutable administrative audit log entries."
+    }
+  }
+}

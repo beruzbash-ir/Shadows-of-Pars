@@ -1,0 +1,8 @@
+{
+  "name": "سایه‌های پارس",
+  "description": "بازی اکشن-پلتفرمر اسطوره‌ای سایه‌های پارس با روایت صوتی فارسی، داستان حماسی هفت‌خوان و گرافیک سینمایی.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

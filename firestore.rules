@@ -1,0 +1,881 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'beruzbash.ir@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true
+      );
+    }
+
+    function isNotBanned() {
+      return isVerifiedUser() && (
+        !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active'
+      );
+    }
+
+    // ------------------------------------------------------------------
+    // 1. Arena Leaderboard (/arena_scores/{userId})
+    // ------------------------------------------------------------------
+    function isValidArenaScore(data) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'photoUrl',
+          'score',
+          'wave',
+          'kills',
+          'maxCombo',
+          'biomeIndex',
+          'biomeName',
+          'heroLevel',
+          'weaponName',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'photoUrl',
+          'score',
+          'wave',
+          'kills',
+          'maxCombo',
+          'biomeIndex',
+          'biomeName',
+          'heroLevel',
+          'weaponName',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 40
+        && data.photoUrl is string
+        && data.photoUrl.size() <= 512
+        && data.score is int
+        && data.score >= 0
+        && data.score <= 10000000
+        && data.wave is int
+        && data.wave >= 1
+        && data.wave <= 999
+        && data.kills is int
+        && data.kills >= 0
+        && data.kills <= 100000
+        && data.maxCombo is int
+        && data.maxCombo >= 0
+        && data.maxCombo <= 10000
+        && data.biomeIndex is int
+        && data.biomeIndex >= 0
+        && data.biomeIndex <= 6
+        && data.biomeName is string
+        && data.biomeName.size() >= 1
+        && data.biomeName.size() <= 64
+        && data.heroLevel is int
+        && data.heroLevel >= 1
+        && data.heroLevel <= 20
+        && data.weaponName is string
+        && data.weaponName.size() >= 1
+        && data.weaponName.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /arena_scores/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if resource.data.score >= 0
+        && request.query.limit is int
+        && request.query.limit >= 1
+        && request.query.limit <= 200;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidArenaScore(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            request.auth.uid == userId
+            && incoming().uid == request.auth.uid
+            && isNotBanned()
+          )
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidArenaScore(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'photoUrl',
+          'score',
+          'wave',
+          'kills',
+          'maxCombo',
+          'biomeIndex',
+          'biomeName',
+          'heroLevel',
+          'weaponName',
+          'updatedAt'
+        ])
+        && (
+          isAdmin()
+          || (
+            request.auth.uid == userId
+            && isNotBanned()
+            && (
+              incoming().score > existing().score
+              || (incoming().score == existing().score && incoming().wave >= existing().wave)
+            )
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // ------------------------------------------------------------------
+    // 2. Time Attack Leaderboard (/time_attack_scores/{entryId})
+    // ------------------------------------------------------------------
+    function isValidTimeAttackScore(data) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'photoUrl',
+          'levelIndex',
+          'levelName',
+          'timeMs',
+          'deaths',
+          'kills',
+          'heroLevel',
+          'weaponName',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'photoUrl',
+          'levelIndex',
+          'levelName',
+          'timeMs',
+          'deaths',
+          'kills',
+          'heroLevel',
+          'weaponName',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 40
+        && data.photoUrl is string
+        && data.photoUrl.size() <= 512
+        && data.levelIndex is int
+        && data.levelIndex >= 0
+        && data.levelIndex <= 6
+        && data.levelName is string
+        && data.levelName.size() >= 1
+        && data.levelName.size() <= 64
+        && data.timeMs is int
+        && data.timeMs >= 1000
+        && data.timeMs <= 3600000
+        && data.deaths is int
+        && data.deaths >= 0
+        && data.deaths <= 999
+        && data.kills is int
+        && data.kills >= 0
+        && data.kills <= 5000
+        && data.heroLevel is int
+        && data.heroLevel >= 1
+        && data.heroLevel <= 20
+        && data.weaponName is string
+        && data.weaponName.size() >= 1
+        && data.weaponName.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /time_attack_scores/{entryId} {
+      allow get: if isValidId(entryId);
+      allow list: if resource.data.timeMs >= 1000
+        && request.query.limit is int
+        && request.query.limit >= 1
+        && request.query.limit <= 350;
+
+      allow create: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidTimeAttackScore(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            incoming().uid == request.auth.uid
+            && entryId == string(incoming().levelIndex) + '_' + request.auth.uid
+            && isNotBanned()
+          )
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidTimeAttackScore(incoming())
+        && incoming().uid == existing().uid
+        && incoming().levelIndex == existing().levelIndex
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'photoUrl',
+          'levelName',
+          'timeMs',
+          'deaths',
+          'kills',
+          'heroLevel',
+          'weaponName',
+          'updatedAt'
+        ])
+        && (
+          isAdmin()
+          || (
+            incoming().uid == request.auth.uid
+            && entryId == string(incoming().levelIndex) + '_' + request.auth.uid
+            && isNotBanned()
+            && (
+              incoming().timeMs < existing().timeMs
+              || (incoming().timeMs == existing().timeMs && incoming().deaths <= existing().deaths)
+            )
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(entryId);
+    }
+
+    // ------------------------------------------------------------------
+    // 3. Users (/users/{userId}) & Isolated PII (/users/{userId}/private/{docId})
+    // ------------------------------------------------------------------
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'photoUrl',
+          'role',
+          'status',
+          'banReason',
+          'notes',
+          'heroLevel',
+          'maxKhan',
+          'shards',
+          'totalScore',
+          'lastSeenAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'photoUrl',
+          'role',
+          'status',
+          'banReason',
+          'notes',
+          'heroLevel',
+          'maxKhan',
+          'shards',
+          'totalScore',
+          'lastSeenAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 40
+        && data.photoUrl is string
+        && data.photoUrl.size() <= 512
+        && data.role in ['player', 'admin']
+        && data.status in ['active', 'banned']
+        && data.banReason is string
+        && data.banReason.size() <= 200
+        && data.notes is string
+        && data.notes.size() <= 300
+        && data.heroLevel is int
+        && data.heroLevel >= 1
+        && data.heroLevel <= 20
+        && data.maxKhan is int
+        && data.maxKhan >= 0
+        && data.maxKhan <= 6
+        && data.shards is int
+        && data.shards >= 0
+        && data.shards <= 1000000
+        && data.totalScore is int
+        && data.totalScore >= 0
+        && data.totalScore <= 10000000
+        && data.lastSeenAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string
+        && data.email.size() <= 160
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isBootstrappedAdmin()
+        && request.query.limit is int
+        && request.query.limit >= 1
+        && request.query.limit <= 200;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().lastSeenAt == request.time
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            request.auth.uid == userId
+            && incoming().role == 'player'
+            && incoming().status == 'active'
+            && incoming().banReason == ''
+            && incoming().notes == ''
+          )
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName',
+              'photoUrl',
+              'role',
+              'status',
+              'banReason',
+              'notes',
+              'heroLevel',
+              'maxKhan',
+              'shards',
+              'totalScore',
+              'lastSeenAt',
+              'updatedAt'
+            ])
+          )
+          || (
+            request.auth.uid == userId
+            && existing().status == 'active'
+            && incoming().role == existing().role
+            && incoming().status == existing().status
+            && incoming().banReason == existing().banReason
+            && incoming().notes == existing().notes
+            && incoming().lastSeenAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName',
+              'photoUrl',
+              'heroLevel',
+              'maxKhan',
+              'shards',
+              'totalScore',
+              'lastSeenAt',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(userId);
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && docId == 'info' && (isOwner(userId) || isAdmin());
+        allow list: if false;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && docId == 'info'
+          && isValidUserPrivateInfo(incoming())
+          && incoming().uid == userId
+          && incoming().updatedAt == request.time
+          && (request.auth.uid == userId || isAdmin())
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && docId == 'info'
+          && isValidUserPrivateInfo(incoming())
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && (request.auth.uid == userId || isAdmin())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt'])
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow delete: if isAdmin() && isValidId(userId) && docId == 'info';
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 4. Admins Registry (/admins/{userId})
+    // ------------------------------------------------------------------
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll([
+          'uid',
+          'email',
+          'displayName',
+          'active',
+          'grantedBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'active',
+          'grantedBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 160
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 64
+        && data.active is bool
+        && isValidId(data.grantedBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isBootstrappedAdmin());
+      allow list: if isBootstrappedAdmin()
+        && request.query.limit is int
+        && request.query.limit >= 1
+        && request.query.limit <= 100;
+
+      allow create: if isBootstrappedAdmin()
+        && isValidId(userId)
+        && isValidAdminRecord(incoming())
+        && incoming().uid == userId
+        && incoming().grantedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isBootstrappedAdmin()
+        && isValidId(userId)
+        && isValidAdminRecord(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().grantedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email',
+          'displayName',
+          'active',
+          'grantedBy',
+          'updatedAt'
+        ]);
+
+      allow delete: if isBootstrappedAdmin() && isValidId(userId);
+    }
+
+    // ------------------------------------------------------------------
+    // 5. Ads Management (/ads/{adId})
+    // ------------------------------------------------------------------
+    function isValidAdCreative(data) {
+      return data.keys().hasAll([
+          'id',
+          'title',
+          'tagline',
+          'url',
+          'imageUrl',
+          'accentColor',
+          'ctaLabel',
+          'durationSec',
+          'priority',
+          'active',
+          'scene1Title',
+          'scene1Subtitle',
+          'scene2Title',
+          'scene2Subtitle',
+          'scene3Title',
+          'scene3Subtitle',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'title',
+          'tagline',
+          'url',
+          'imageUrl',
+          'accentColor',
+          'ctaLabel',
+          'durationSec',
+          'priority',
+          'active',
+          'scene1Title',
+          'scene1Subtitle',
+          'scene2Title',
+          'scene2Subtitle',
+          'scene3Title',
+          'scene3Subtitle',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id.size() <= 64
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 60
+        && data.tagline is string
+        && data.tagline.size() >= 1
+        && data.tagline.size() <= 140
+        && data.url is string
+        && data.url.size() >= 8
+        && data.url.size() <= 512
+        && data.url.matches('^https?://.+')
+        && data.imageUrl is string
+        && data.imageUrl.size() >= 1
+        && data.imageUrl.size() <= 512
+        && (data.imageUrl.matches('^preset:[a-zA-Z0-9_\\-]+$') || data.imageUrl.matches('^https?://.+'))
+        && data.accentColor is string
+        && data.accentColor.size() >= 4
+        && data.accentColor.size() <= 20
+        && data.accentColor.matches('^#[0-9a-fA-F]{3,8}$')
+        && data.ctaLabel is string
+        && data.ctaLabel.size() >= 1
+        && data.ctaLabel.size() <= 60
+        && data.durationSec is int
+        && data.durationSec >= 5
+        && data.durationSec <= 60
+        && data.priority is int
+        && data.priority >= 1
+        && data.priority <= 100
+        && data.active is bool
+        && data.scene1Title is string
+        && data.scene1Title.size() >= 1
+        && data.scene1Title.size() <= 90
+        && data.scene1Subtitle is string
+        && data.scene1Subtitle.size() >= 1
+        && data.scene1Subtitle.size() <= 200
+        && data.scene2Title is string
+        && data.scene2Title.size() >= 1
+        && data.scene2Title.size() <= 90
+        && data.scene2Subtitle is string
+        && data.scene2Subtitle.size() >= 1
+        && data.scene2Subtitle.size() <= 200
+        && data.scene3Title is string
+        && data.scene3Title.size() >= 1
+        && data.scene3Title.size() <= 90
+        && data.scene3Subtitle is string
+        && data.scene3Subtitle.size() >= 1
+        && data.scene3Subtitle.size() <= 200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /ads/{adId} {
+      allow get: if isValidId(adId);
+      allow list: if (resource.data.active == true || isBootstrappedAdmin())
+        && request.query.limit is int
+        && request.query.limit >= 1
+        && request.query.limit <= 100;
+
+      allow create: if isAdmin()
+        && isValidId(adId)
+        && isValidAdCreative(incoming())
+        && incoming().id == adId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(adId)
+        && isValidAdCreative(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'tagline',
+          'url',
+          'imageUrl',
+          'accentColor',
+          'ctaLabel',
+          'durationSec',
+          'priority',
+          'active',
+          'scene1Title',
+          'scene1Subtitle',
+          'scene2Title',
+          'scene2Subtitle',
+          'scene3Title',
+          'scene3Subtitle',
+          'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(adId);
+    }
+
+    // ------------------------------------------------------------------
+    // 6. Announcements (/announcements/{announcementId})
+    // ------------------------------------------------------------------
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll([
+          'id',
+          'title',
+          'message',
+          'kind',
+          'linkUrl',
+          'active',
+          'priority',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'title',
+          'message',
+          'kind',
+          'linkUrl',
+          'active',
+          'priority',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id.size() <= 64
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 80
+        && data.message is string
+        && data.message.size() >= 1
+        && data.message.size() <= 320
+        && data.kind in ['info', 'event', 'warning']
+        && data.linkUrl is string
+        && data.linkUrl.size() <= 512
+        && (data.linkUrl == '' || data.linkUrl.matches('^https?://.+'))
+        && data.active is bool
+        && data.priority is int
+        && data.priority >= 1
+        && data.priority <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId);
+      allow list: if (resource.data.active == true || isBootstrappedAdmin())
+        && request.query.limit is int
+        && request.query.limit >= 1
+        && request.query.limit <= 50;
+
+      allow create: if isAdmin()
+        && isValidId(announcementId)
+        && isValidAnnouncement(incoming())
+        && incoming().id == announcementId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(announcementId)
+        && isValidAnnouncement(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'message',
+          'kind',
+          'linkUrl',
+          'active',
+          'priority',
+          'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(announcementId);
+    }
+
+    // ------------------------------------------------------------------
+    // 7. Global Runtime Config (/app_config/{configId})
+    // ------------------------------------------------------------------
+    function isValidRuntimeConfig(data) {
+      return data.keys().hasAll([
+          'adsEnabled',
+          'defaultAdDurationSec',
+          'xpMultiplier',
+          'maintenanceMode',
+          'maintenanceMessage',
+          'featuredBannerText',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'adsEnabled',
+          'defaultAdDurationSec',
+          'xpMultiplier',
+          'maintenanceMode',
+          'maintenanceMessage',
+          'featuredBannerText',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.adsEnabled is bool
+        && data.defaultAdDurationSec is int
+        && data.defaultAdDurationSec >= 5
+        && data.defaultAdDurationSec <= 60
+        && data.xpMultiplier is int
+        && data.xpMultiplier >= 1
+        && data.xpMultiplier <= 5
+        && data.maintenanceMode is bool
+        && data.maintenanceMessage is string
+        && data.maintenanceMessage.size() <= 240
+        && data.featuredBannerText is string
+        && data.featuredBannerText.size() <= 160
+        && isValidId(data.updatedBy)
+        && data.updatedAt is timestamp;
+    }
+
+    match /app_config/{configId} {
+      allow get: if isValidId(configId) && configId == 'runtime';
+      allow list: if isBootstrappedAdmin()
+        && request.query.limit is int
+        && request.query.limit >= 1
+        && request.query.limit <= 10;
+
+      allow create: if isAdmin()
+        && isValidId(configId)
+        && configId == 'runtime'
+        && isValidRuntimeConfig(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(configId)
+        && configId == 'runtime'
+        && isValidRuntimeConfig(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'adsEnabled',
+          'defaultAdDurationSec',
+          'xpMultiplier',
+          'maintenanceMode',
+          'maintenanceMessage',
+          'featuredBannerText',
+          'updatedBy',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // 8. Immutable Admin Audit Logs (/audit_logs/{logId})
+    // ------------------------------------------------------------------
+    function isValidAuditLog(data) {
+      return data.keys().hasAll([
+          'actorUid',
+          'actorDisplayName',
+          'action',
+          'targetCollection',
+          'targetId',
+          'summary',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'actorUid',
+          'actorDisplayName',
+          'action',
+          'targetCollection',
+          'targetId',
+          'summary',
+          'createdAt'
+        ])
+        && isValidId(data.actorUid)
+        && data.actorDisplayName is string
+        && data.actorDisplayName.size() >= 1
+        && data.actorDisplayName.size() <= 64
+        && data.action is string
+        && data.action.size() >= 1
+        && data.action.size() <= 64
+        && data.targetCollection is string
+        && data.targetCollection.size() >= 1
+        && data.targetCollection.size() <= 64
+        && data.targetId is string
+        && data.targetId.size() >= 1
+        && data.targetId.size() <= 128
+        && data.summary is string
+        && data.summary.size() >= 1
+        && data.summary.size() <= 240
+        && data.createdAt is timestamp;
+    }
+
+    match /audit_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isBootstrappedAdmin()
+        && request.query.limit is int
+        && request.query.limit >= 1
+        && request.query.limit <= 100;
+
+      allow create: if isAdmin()
+        && isValidId(logId)
+        && isValidAuditLog(incoming())
+        && incoming().actorUid == request.auth.uid
+        && incoming().createdAt == request.time;
+
+      allow update, delete: if false;
+    }
+  }
+}
