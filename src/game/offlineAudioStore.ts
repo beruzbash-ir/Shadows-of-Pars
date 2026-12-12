@@ -69,7 +69,7 @@ async function loadStaticManifest(): Promise<StaticManifest | null> {
   if (typeof fetch === 'undefined') return null;
   if (!staticManifestPromise) {
     staticManifestPromise = (async () => {
-      for (const manifestUrl of ['./audio/narration/manifest.json', '/audio/narration/manifest.json']) {
+      for (const manifestUrl of ['./assets/audio/narration/manifest.json', '/assets/audio/narration/manifest.json', './audio/narration/manifest.json', '/audio/narration/manifest.json']) {
         try {
           const res = await fetch(manifestUrl, { cache: 'force-cache' });
           if (!res.ok) continue;
@@ -101,7 +101,7 @@ export async function getStaticBundleAudioUrl(
   if (!relFile) return null;
   return relFile.startsWith('/') || relFile.startsWith('./')
     ? relFile
-    : `./audio/narration/${relFile}`;
+    : `./assets/audio/narration/${relFile}`;
 }
 
 export async function getIndexedDbAudioUrl(
