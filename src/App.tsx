@@ -1584,7 +1584,7 @@ export default function App() {
 
             {(showTopRightQuestStack || showComboHud) && (
               <div
-                className={`pointer-events-none absolute end-2.5 z-10 flex flex-col items-end gap-1.5 ${
+                className={`pointer-events-none absolute right-2.5 z-10 flex flex-col items-end gap-1.5 ${
                   isFullscreen ? 'top-2.5' : 'top-2.5'
                 }`}
               >
